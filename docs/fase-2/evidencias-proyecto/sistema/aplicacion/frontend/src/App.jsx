@@ -934,10 +934,10 @@ function App() {
         doc.setFont('helvetica', 'bold');
         if (s.status === 'Firmado') {
           doc.setTextColor(22, 163, 74);
-          doc.text(`[ESTADO: FIRMADO ✓]`, 140, currentY);
+          doc.text(`[ESTADO: FIRMADO]`, 140, currentY);
         } else {
           doc.setTextColor(217, 119, 6);
-          doc.text(`[ESTADO: PENDIENTE ⏳]`, 140, currentY);
+          doc.text(`[ESTADO: PENDIENTE]`, 140, currentY);
         }
 
         currentY += 13;
