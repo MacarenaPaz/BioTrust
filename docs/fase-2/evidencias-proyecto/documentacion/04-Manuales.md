@@ -30,19 +30,19 @@
 ## Parte II: Manual de Usuario Final
 
 ### 1. Proceso de Firma Biométrica (4 Pasos)
-* **Paso 1 — Documento y Participantes:**
+* **Paso 1 - Documento y Participantes:**
   1. Sube el archivo PDF a firmar (o utiliza el documento de ejemplo precargado). Observa el cálculo automático de su huella **SHA-256**.
   2. Completa tus datos como **Firmante Principal** (R.U.T., N° de Serie de cédula, Nombre Completo y Correo).
   3. *(Opcional)* Haz clic en **+ Agregar Co-firmante**, ingresa sus 4 datos obligatorios (R.U.T., Nombre, Correo y Rol) y elige si la firma será **Secuencial** o **Paralela**.
   4. Presiona **Continuar a Verificación**.
-* **Paso 2 — Doble Factor (2FA) y Biometría:**
+* **Paso 2 - Doble Factor (2FA) y Biometría:**
   1. Revisa el código PIN de 6 dígitos enviado a tu correo (en modo demostración aparece en la notificación superior) e ingrésalo en el modal de seguridad.
   2. Autoriza el permiso de cámara web en el navegador.
   3. Centra tu rostro en el óvalo guía, asegúrate de no cubrir tu cara y realiza las dos acciones solicitadas en pantalla: **sonreír** y **parpadear dos veces**.
-* **Paso 3 — Revisión y Consentimiento:**
+* **Paso 3 - Revisión y Consentimiento:**
   1. Verifica el resumen del documento, la regla multi-firmante aplicada y el estado de cada participante.
   2. Marca la casilla de aceptación de identidad y consentimiento biométrico, luego presiona **Estampar Firma Digital**.
-* **Paso 4 — Descarga de Entregables:**
+* **Paso 4 - Descarga de Entregables:**
   1. Descarga el **Documento PDF Firmado** (incluye sello criptográfico, folio y código QR).
   2. Descarga el **Certificado de Auditoría**, respaldo legal con la nómina completa de firmantes y estados del flujo.
 
