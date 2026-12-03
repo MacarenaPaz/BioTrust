@@ -128,18 +128,18 @@ function App() {
   const [showOtpModal, setShowOtpModal] = useState(false);
 
   // Paso 1: Datos del Firmante Actual + Flujo Multi-Firmante
-  const [rut, setRut] = useState('19345678-0');
-  const [numDocumento, setNumDocumento] = useState('A34050230');
-  const [nombre, setNombre] = useState('María Josefa Rodríguez Vera');
-  const [email, setEmail] = useState('maria.josefa@testmail.com');
+  const [rut, setRut] = useState('');
+  const [numDocumento, setNumDocumento] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [email, setEmail] = useState('');
   const [tituloContrato, setTituloContrato] = useState('Contrato_Servicios_BioTrust_Demo.pdf');
   const [hashPdf, setHashPdf] = useState('e68ed3662799c4be52445bea51bb0312692f30fb24eaf7c67beb3b74b18db388');
 
   // MÓDULO MULTI-FIRMANTE (Paso 5)
   const [workflowType, setWorkflowType] = useState('secuencial');
   const [signers, setSigners] = useState([
-    { id: 1, rut: '19345678-0', nombre: 'María Josefa Rodríguez Vera', email: 'maria.josefa@testmail.com', rol: 'Firmante Principal', status: 'En Proceso', current: true },
-    { id: 2, rut: '15234890-1', nombre: 'Carlos Eduardo Silva Soto', email: 'carlos.silva@testmail.com', rol: 'Representante Legal / Aval', status: 'Pendiente', current: false }
+    { id: 1, rut: '', nombre: '', email: '', rol: '', status: 'En Proceso', current: true },
+    { id: 2, rut: '', nombre: '', email: '', rol: '', status: 'Pendiente', current: false }
   ]);
 
   // MÓDULO DE WEBHOOKS Y backend (Paso 6)
