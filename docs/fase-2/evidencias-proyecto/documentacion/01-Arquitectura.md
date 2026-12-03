@@ -1,4 +1,4 @@
-# Arquitectura del Sistema — BioTrust
+# Arquitectura del Sistema - BioTrust
 
 ## 1. Visión General
 **BioTrust** implementa una arquitectura cliente-servidor contenedorizada con procesamiento criptográfico y biométrico en el borde (*Edge Computing* en navegador). Este diseño garantiza que el análisis facial y el cálculo de integridad documental ocurran localmente en el dispositivo del usuario, minimizando la exposición de datos biométricos sensibles y asegurando cumplimiento normativo.
@@ -34,6 +34,8 @@
 |                                                                       |
 |  - Tablas: documentos, firmantes, folios_auditoria, logs_webhooks     |
 +-----------------------------------------------------------------------+
+
+```
 
 ## 3. Estructura de Contenedores (Docker)
 El despliegue se orquesta mediante `docker-compose.yml` bajo tres servicios aislados:
