@@ -1,4 +1,4 @@
-# BioTrust — Sistema de Firma Digital y Autenticación Biométrica
+# BioTrust - Sistema de Firma Digital y Autenticación Biométrica
 
 Plataforma web para la autenticación de identidad mediante biometría facial activa (*Liveness Detection*) y firma electrónica de documentos PDF con validación criptográfica, orquestación multi-firmante y trazabilidad mediante webhooks.
 
@@ -7,19 +7,19 @@ Plataforma web para la autenticación de identidad mediante biometría facial ac
 ## Características Principales
 
 ### 1. Flujo de Firma Biométrica en 4 Pasos
-* **Paso 1 — Identificación y Orquestación Multi-Firmante:**
+* **Paso 1 - Identificación y Orquestación Multi-Firmante:**
   * Registro y validación del firmante principal (R.U.T., N° de Serie/Documento de cédula de identidad, Nombre Completo y Correo Electrónico).
   * Gestión dinámica de co-firmantes invitados con 4 campos obligatorios (`R.U.T.`, `Nombre`, `Correo Electrónico` y `Rol`).
   * Soporte para dos modalidades de flujo:
     * **Secuencial:** Respeta orden estricto de prelación por turnos.
     * **Paralelo:** Habilita a todos los participantes para firmar simultáneamente.
   * Visor PDF integrado con cálculo local de huella digital **SHA-256** mediante Web Crypto API.
-* **Paso 2 — Autenticación 2FA y Prueba de Vida Activa (Liveness):**
+* **Paso 2 - Autenticación 2FA y Prueba de Vida Activa (Liveness):**
   * Verificación de doble factor por medio de código OTP de 6 dígitos enviado al correo electrónico.
   * Motor de visión artificial en navegador basado en **MediaPipe Face Mesh** y **MediaPipe Hands** con detección anti-obstrucción y desafíos activos en tiempo real (sonrisa y doble parpadeo).
-* **Paso 3 — Confirmación y Reglas de Firma:**
+* **Paso 3 - Confirmación y Reglas de Firma:**
   * Resumen de la operación, estado de cada participante según la modalidad elegida y aceptación explícita del consentimiento biométrico.
-* **Paso 4 — Entregables Criptográficos:**
+* **Paso 4 - Entregables Criptográficos:**
   * **Documento PDF Firmado (`pdf-lib`):** Estampa un sello digital en la última página con datos del firmante, folio único, hash SHA-256 y código QR de verificación.
   * **Certificado de Auditoría Multi-Firmante (`jsPDF`):** Comprobante independiente con el listado completo de participantes, correos, roles, estados de firma y QR de validación.
 
