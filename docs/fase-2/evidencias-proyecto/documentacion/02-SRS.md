@@ -1,4 +1,4 @@
-# Especificación de Requisitos de Software (SRS) — BioTrust
+# Especificación de Requisitos de Software (SRS) - BioTrust
 
 ## 1. Propósito y Alcance
 Definir los requisitos funcionales y no funcionales de **BioTrust**, plataforma web destinada a la autenticación biométrica activa (*Liveness Detection*) y firma electrónica de documentos PDF con soporte multi-firmante y verificación pública.
