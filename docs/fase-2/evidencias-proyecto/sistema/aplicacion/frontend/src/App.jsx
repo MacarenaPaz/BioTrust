@@ -138,11 +138,10 @@ function App() {
   // MÓDULO MULTI-FIRMANTE (Paso 5)
   const [workflowType, setWorkflowType] = useState('secuencial');
   const [signers, setSigners] = useState([
-    { id: 1, rut: '', nombre: '', email: '', rol: '', status: 'En Proceso', current: true },
-    { id: 2, rut: '', nombre: '', email: '', rol: '', status: 'Pendiente', current: false }
+    { id: 1, rut: '', nombre: '', email: '', rol: 'Firmante Principal', status: 'En Proceso', current: true }
   ]);
 
-  // MÓDULO DE WEBHOOKS Y backend (Paso 6)
+  // MÓDULO DE WEBHOOKS Y BACKEND (Paso 6)
   const [webhookUrl, setWebhookUrl] = useState('https://api.empresa.cl/v1/webhooks/biotrust');
   const [webhookLogs, setWebhookLogs] = useState([
     {
@@ -238,10 +237,9 @@ function App() {
   }, [rut, nombre, email]);
 
   const handleAddSigner = () => {
-    const newId = signers.length + 1;
     setSigners([
       ...signers,
-      { id: newId, rut: '', nombre: '', email: '', rol: 'Co-Firmante', status: 'Pendiente', current: false }
+      { id: Date.now(), rut: '', nombre: '', email: '', rol: 'Co-Firmante', status: 'Pendiente', current: false }
     ]);
   };
 
@@ -251,7 +249,12 @@ function App() {
   };
 
   const handleUpdateSigner = (id, field, value) => {
-    setSigners(signers.map(s => s.id === id ? { ...s, [field]: value } : s));
+    setSigners(prev => prev.map(s => s.id === id ? { ...s, [field]: value } : s));
+    if (id === 1) {
+      if (field === 'rut') setRut(value);
+      if (field === 'nombre') setNombre(value);
+      if (field === 'email') setEmail(value);
+    }
   };
 
   // Generar PDF Muestra Inicial
@@ -507,7 +510,6 @@ function App() {
             setQualityScore(100);
             setQualityLabel('✅ Prueba de vida válida. Puede avanzar.');
           }
-
         });
 
         const processFrame = async () => {
@@ -577,11 +579,54 @@ function App() {
 
   const handleNextStep1 = (e) => {
     e.preventDefault();
-    if (!rut || !numDocumento || !nombre || !email) {
-      setMensaje('Por favor, completa todos los campos requeridos.');
+
+    // 1. Validar datos del firmante principal (sin espacios en blanco)
+    if (!rut.trim() || !numDocumento.trim() || !nombre.trim() || !email.trim()) {
+      setMensaje('Por favor, completa todos los campos requeridos del firmante principal.');
       setTipoMensaje('error');
       return;
     }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setMensaje('Por favor, ingresa un correo electrónico válido para el firmante principal.');
+      setTipoMensaje('error');
+      return;
+    }
+
+    // 2. Validar los 4 campos de cada co-firmante adicional (RUT, Nombre, Correo y Rol)
+    const incompleteIndex = signers
+      .slice(1)
+      .findIndex(
+        (s) =>
+          !s.rut?.trim() ||
+          !s.nombre?.trim() ||
+          !s.email?.trim() ||
+          !s.rol?.trim()
+      );
+
+    if (incompleteIndex !== -1) {
+      setMensaje(
+        `El Firmante #${incompleteIndex + 2} tiene campos vacíos (RUT, Nombre, Correo o Rol). Complétalos o elimínalo si solo firmará una persona.`
+      );
+      setTipoMensaje('error');
+      return;
+    }
+
+    const invalidEmailIndex = signers
+      .slice(1)
+      .findIndex((s) => !emailRegex.test(s.email.trim()));
+
+    if (invalidEmailIndex !== -1) {
+      setMensaje(
+        `El correo electrónico del Firmante #${invalidEmailIndex + 2} no tiene un formato válido.`
+      );
+      setTipoMensaje('error');
+      return;
+    }
+
+    // Limpiar alertas previas si todo está correcto
+    setMensaje('');
 
     if (!otpVerified) {
       generateNewOtpCode();
@@ -717,8 +762,8 @@ function App() {
           documento: 'Contrato_Servicios_BioTrust_Demo.pdf',
           hash: 'e68ed3662799c4be52445bea51bb0312692f30fb24eaf7c67beb3b74b18db388',
           signers: [
-            { id: 1, rut: '19345678-0', nombre: 'María Josefa Rodríguez Vera', rol: 'Firmante Principal', status: 'Firmado' },
-            { id: 2, rut: '15234890-1', nombre: 'Carlos Eduardo Silva Soto', rol: 'Representante Legal', status: 'Firmado' }
+            { id: 1, rut: '19345678-0', nombre: 'María Josefa Rodríguez Vera', email: 'maria@empresa.cl', rol: 'Firmante Principal', status: 'Firmado' },
+            { id: 2, rut: '15234890-1', nombre: 'Carlos Eduardo Silva Soto', email: 'csilva@corporativo.cl', rol: 'Representante Legal', status: 'Firmado' }
           ],
           liveness: '100% Verificado (Liveness Sonrisa + Parpadeo)',
           ley: 'Cumple Ley N° 19.799 / Ley N° 21.663 Chile'
@@ -1334,44 +1379,79 @@ function App() {
                           </label>
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                           {signers.map((signer, index) => (
-                            <div key={signer.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', backgroundColor: '#0f172a80', padding: '0.6rem', borderRadius: '8px', border: signer.current ? '1px solid #38bdf8' : '1px solid #1e293b' }}>
-                              <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#38bdf8', minWidth: '24px' }}>#{index + 1}</span>
-                              <input
-                                type="text"
-                                className="input-field"
-                                placeholder="R.U.T."
-                                value={signer.rut}
-                                onChange={(e) => handleUpdateSigner(signer.id, 'rut', e.target.value)}
-                                style={{ ...styles.input, padding: '0.4rem', fontSize: '0.8rem', flex: 1 }}
-                              />
-                              <input
-                                type="text"
-                                className="input-field"
-                                placeholder="Nombre Completo"
-                                value={signer.nombre}
-                                onChange={(e) => handleUpdateSigner(signer.id, 'nombre', e.target.value)}
-                                style={{ ...styles.input, padding: '0.4rem', fontSize: '0.8rem', flex: 1.5 }}
-                              />
-                              <input
-                                type="text"
-                                className="input-field"
-                                placeholder="Rol (ej: Aval)"
-                                value={signer.rol}
-                                onChange={(e) => handleUpdateSigner(signer.id, 'rol', e.target.value)}
-                                style={{ ...styles.input, padding: '0.4rem', fontSize: '0.8rem', flex: 1 }}
-                              />
-                              {signers.length > 1 && index !== 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveSigner(signer.id)}
-                                  style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1rem', padding: '0 0.4rem' }}
-                                  title="Eliminar Firmante"
-                                >
-                                  🗑️
-                                </button>
-                              )}
+                            <div
+                              key={signer.id}
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.5rem',
+                                backgroundColor: '#0f172a90',
+                                padding: '0.75rem',
+                                borderRadius: '8px',
+                                border: signer.current ? '1px solid #38bdf8' : '1px solid #1e293b'
+                              }}
+                            >
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.76rem', fontWeight: 'bold', color: '#38bdf8' }}>
+                                  #{index + 1} {signer.current ? '• Firmante Principal (Tú)' : '• Co-Firmante Invitado'}
+                                </span>
+                                {signers.length > 1 && index !== 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveSigner(signer.id)}
+                                    style={{
+                                      background: 'rgba(239, 68, 68, 0.12)',
+                                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                                      borderRadius: '5px',
+                                      color: '#f87171',
+                                      cursor: 'pointer',
+                                      fontSize: '0.72rem',
+                                      padding: '0.18rem 0.5rem',
+                                      fontWeight: '600'
+                                    }}
+                                    title="Eliminar Firmante"
+                                  >
+                                    🗑️ Eliminar
+                                  </button>
+                                )}
+                              </div>
+
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem' }}>
+                                <input
+                                  type="text"
+                                  className="input-field"
+                                  placeholder="R.U.T. (ej: 16234567-2)"
+                                  value={signer.rut}
+                                  onChange={(e) => handleUpdateSigner(signer.id, 'rut', e.target.value)}
+                                  style={{ ...styles.input, padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
+                                />
+                                <input
+                                  type="text"
+                                  className="input-field"
+                                  placeholder="Nombre Completo"
+                                  value={signer.nombre}
+                                  onChange={(e) => handleUpdateSigner(signer.id, 'nombre', e.target.value)}
+                                  style={{ ...styles.input, padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
+                                />
+                                <input
+                                  type="email"
+                                  className="input-field"
+                                  placeholder="Correo Electrónico (2FA / Invitación)"
+                                  value={signer.email}
+                                  onChange={(e) => handleUpdateSigner(signer.id, 'email', e.target.value)}
+                                  style={{ ...styles.input, padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
+                                />
+                                <input
+                                  type="text"
+                                  className="input-field"
+                                  placeholder="Rol (ej: Representante Legal)"
+                                  value={signer.rol}
+                                  onChange={(e) => handleUpdateSigner(signer.id, 'rol', e.target.value)}
+                                  style={{ ...styles.input, padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
+                                />
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -1449,35 +1529,146 @@ function App() {
                   {/* PASO 2 */}
                   {step === 2 && (
                     <div style={styles.stepContentCentered}>
-                      <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
+                      <div style={{ textAlign: 'center', marginBottom: '0.75rem' }}>
                         <h2 style={styles.cardTitle}>Paso 2: Prueba de Vida Activa (Liveness)</h2>
                         <p style={{ color: '#fbbf24', fontSize: '0.85rem', margin: '0.4rem 0 0 0' }}>
                           Siga las instrucciones en pantalla para verificar su presencia real.
                         </p>
                       </div>
 
-                      <div style={styles.livenessTrackerBox}>
-                        <div style={styles.livenessItem}>
+                      {/* Indicadores de desafíos activos */}
+                      <div style={{
+                        ...styles.livenessTrackerBox,
+                        gap: '0.75rem',
+                        padding: '0.6rem 1rem'
+                      }}>
+                        <div style={{
+                          ...styles.livenessItem,
+                          padding: '0.35rem 0.75rem',
+                          borderRadius: '8px',
+                          backgroundColor: smileSuccess
+                            ? 'rgba(34, 197, 94, 0.15)'
+                            : livenessStage === 1
+                              ? 'rgba(56, 189, 248, 0.15)'
+                              : 'transparent',
+                          border: `1px solid ${
+                            smileSuccess ? '#22c55e' : livenessStage === 1 ? '#38bdf8' : 'transparent'
+                          }`,
+                          transition: 'all 0.25s ease'
+                        }}>
                           <span style={{ color: smileSuccess ? '#4ade80' : '#94a3b8', fontWeight: 'bold' }}>
                             {smileSuccess ? '✓' : '1'}
                           </span>
-                          <span>1. Sonreír</span>
+                          <span style={{ color: smileSuccess ? '#dcfce7' : '#e2e8f0' }}>1. Sonreír</span>
                         </div>
+
                         <div style={styles.livenessDivider} />
-                        <div style={styles.livenessItem}>
+
+                        <div style={{
+                          ...styles.livenessItem,
+                          padding: '0.35rem 0.75rem',
+                          borderRadius: '8px',
+                          backgroundColor: blinkCount >= 2
+                            ? 'rgba(34, 197, 94, 0.15)'
+                            : livenessStage === 2
+                              ? 'rgba(56, 189, 248, 0.15)'
+                              : 'transparent',
+                          border: `1px solid ${
+                            blinkCount >= 2 ? '#22c55e' : livenessStage === 2 ? '#38bdf8' : 'transparent'
+                          }`,
+                          transition: 'all 0.25s ease'
+                        }}>
                           <span style={{ color: blinkCount >= 2 ? '#4ade80' : '#94a3b8', fontWeight: 'bold' }}>
                             {blinkCount >= 2 ? '✓' : '2'}
                           </span>
-                          <span>2. Parpadear (x2) [{blinkCount}/2]</span>
+                          <span style={{ color: blinkCount >= 2 ? '#dcfce7' : '#e2e8f0' }}>
+                            2. Parpadear (x2) [{blinkCount}/2]
+                          </span>
                         </div>
                       </div>
 
                       <div style={styles.centeredCameraBox}>
-                        <div style={styles.videoWrapper}>
+                        <div style={{
+                          ...styles.videoWrapper,
+                          border: `2px solid ${
+                            livenessComplete ? '#22c55e' : faceDetected ? '#38bdf8' : '#334155'
+                          }`,
+                          boxShadow: livenessComplete
+                            ? '0 0 24px rgba(34, 197, 94, 0.25)'
+                            : faceDetected
+                              ? '0 0 20px rgba(56, 189, 248, 0.2)'
+                              : 'none',
+                          transition: 'all 0.3s ease'
+                        }}>
                           <video ref={videoRef} autoPlay playsInline muted style={styles.video} />
                           <div className="scanning-line" />
 
+                          {/* Barra superior de telemetría biométrica */}
+                          <div style={{
+                            position: 'absolute',
+                            top: '10px',
+                            left: '10px',
+                            right: '10px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            zIndex: 4,
+                            pointerEvents: 'none'
+                          }}>
+                            <span style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 'bold',
+                              letterSpacing: '0.05em',
+                              padding: '3px 8px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(15, 23, 42, 0.8)',
+                              border: `1px solid ${cameraActive ? '#22c55e' : '#f59e0b'}`,
+                              color: cameraActive ? '#4ade80' : '#fbbf24'
+                            }}>
+                              {cameraActive ? '● CÁMARA EN VIVO' : '● INICIANDO CÁMARA...'}
+                            </span>
+
+                            <span style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 'bold',
+                              letterSpacing: '0.05em',
+                              padding: '3px 8px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(15, 23, 42, 0.8)',
+                              border: `1px solid ${faceDetected ? '#38bdf8' : '#64748b'}`,
+                              color: faceDetected ? '#7dd3fc' : '#94a3b8'
+                            }}>
+                              {modelLoading ? 'IA CARGANDO' : faceDetected ? 'ROSTRO DETECTADO' : 'BUSCANDO ROSTRO'}
+                            </span>
+                          </div>
+
+                          {/* Aviso si la cámara aún no entrega imagen */}
+                          {!cameraActive && (
+                            <div style={{
+                              position: 'absolute',
+                              inset: 0,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              backgroundColor: 'rgba(2, 6, 23, 0.75)',
+                              color: '#cbd5e1',
+                              fontSize: '0.85rem',
+                              zIndex: 2,
+                              padding: '1rem',
+                              textAlign: 'center'
+                            }}>
+                              Activando sensor de cámara web...
+                            </div>
+                          )}
+
+                          {/* Guía facial + esquinas de encuadre */}
                           <svg style={styles.hudOverlaySvg} viewBox="0 0 200 200">
+                            {/* Esquinas superiores e inferiores */}
+                            <path d="M 22 42 L 22 22 L 42 22" fill="none" stroke="#38bdf8" strokeWidth="2" opacity="0.75" />
+                            <path d="M 158 22 L 178 22 L 178 42" fill="none" stroke="#38bdf8" strokeWidth="2" opacity="0.75" />
+                            <path d="M 22 158 L 22 178 L 42 178" fill="none" stroke="#38bdf8" strokeWidth="2" opacity="0.75" />
+                            <path d="M 158 178 L 178 178 L 178 158" fill="none" stroke="#38bdf8" strokeWidth="2" opacity="0.75" />
+
                             <ellipse
                               cx="100"
                               cy="100"
@@ -1492,7 +1683,7 @@ function App() {
 
                           <div style={{
                             ...styles.liveChallengeBanner,
-                            backgroundColor: livenessComplete ? 'rgba(22, 163, 74, 0.9)' : 'rgba(15, 23, 42, 0.85)',
+                            backgroundColor: livenessComplete ? 'rgba(22, 163, 74, 0.92)' : 'rgba(15, 23, 42, 0.88)',
                             borderColor: livenessComplete ? '#4ade80' : '#38bdf8'
                           }}>
                             {modelLoading ? (
@@ -1544,6 +1735,18 @@ function App() {
                           Avanzar a Confirmación ➔
                         </button>
                       </div>
+
+                      <p style={{
+                        fontSize: '0.75rem',
+                        color: livenessComplete ? '#4ade80' : '#94a3b8',
+                        textAlign: 'center',
+                        marginTop: '0.5rem',
+                        marginBottom: 0
+                      }}>
+                        {livenessComplete
+                          ? '✓ Verificación biométrica aprobada. Ya puede continuar.'
+                          : 'Complete los 2 desafíos frente a la cámara para habilitar el avance.'}
+                      </p>
                     </div>
                   )}
 
@@ -1562,22 +1765,101 @@ function App() {
                           <p><strong>N° Serie Cédula:</strong> {numDocumento}</p>
                           <p><strong>Email:</strong> {email}</p>
                           <p><strong>Documento:</strong> {tituloContrato}</p>
-                          <p><strong>Modalidad Flujo:</strong> <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>{workflowType.toUpperCase()}</span></p>
+                          <p>
+                            <strong>Modalidad Flujo:</strong>{' '}
+                            <span style={{
+                              color: workflowType === 'secuencial' ? '#fbbf24' : '#38bdf8',
+                              fontWeight: 'bold'
+                            }}>
+                              {workflowType === 'secuencial' ? '⛓️ SECUENCIAL (Por Turnos)' : '⚡ PARALELO (Simultáneo)'}
+                            </span>
+                          </p>
                           <p><strong>Autenticación 2FA:</strong> <span style={{ color: '#4ade80', fontWeight: 'bold' }}>✓ Email Verificado</span></p>
                           <p><strong>Prueba de Vida:</strong> <span style={{ color: '#4ade80', fontWeight: 'bold' }}>✓ Liveness 100% Válida</span></p>
                         </div>
 
+                        {/* Regla de orquestación visible cuando hay más de 1 firmante */}
+                        {signers.length > 1 && (
+                          <div style={{
+                            marginTop: '0.75rem',
+                            padding: '0.55rem 0.75rem',
+                            borderRadius: '6px',
+                            fontSize: '0.76rem',
+                            lineHeight: '1.4',
+                            backgroundColor: workflowType === 'secuencial'
+                              ? 'rgba(251, 191, 36, 0.1)'
+                              : 'rgba(56, 189, 248, 0.1)',
+                            border: `1px solid ${workflowType === 'secuencial' ? 'rgba(251, 191, 36, 0.4)' : 'rgba(56, 189, 248, 0.4)'}`,
+                            color: workflowType === 'secuencial' ? '#fde68a' : '#bae6fd'
+                          }}>
+                            {workflowType === 'secuencial' ? (
+                              <>
+                                <strong>Regla Secuencial Activa:</strong> El sistema exige orden estricto de prelación. El acceso biométrico de los siguientes firmantes permanecerá <strong>bloqueado</strong> hasta que usted estampe su firma.
+                              </>
+                            ) : (
+                              <>
+                                <strong>Regla Paralela Activa:</strong> Todos los firmantes quedan <strong>habilitados simultáneamente</strong> tras este envío y pueden completar su biometría en cualquier orden.
+                              </>
+                            )}
+                          </div>
+                        )}
+
                         <div style={{ marginTop: '0.8rem', borderTop: '1px dashed #334155', paddingTop: '0.6rem' }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#f8fafc' }}>Firmantes Involucrados ({signers.length}):</span>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', marginTop: '0.4rem' }}>
-                            {signers.map((s) => (
-                              <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', backgroundColor: '#0f172a', padding: '0.4rem 0.6rem', borderRadius: '4px' }}>
-                                <span>👤 <strong>{s.nombre}</strong> ({s.rol})</span>
-                                <span style={{ color: s.status === 'Firmado' ? '#4ade80' : s.status === 'En Proceso' ? '#38bdf8' : '#facc15', fontWeight: 'bold' }}>
-                                  {s.status}
-                                </span>
-                              </div>
-                            ))}
+                          <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#f8fafc' }}>
+                            Firmantes Involucrados ({signers.length}):
+                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.45rem' }}>
+                            {signers.map((s, idx) => {
+                              const roleLabel = s.rol || (idx === 0 ? 'Firmante Principal' : 'Co-Firmante');
+                              const isMultiple = signers.length > 1;
+
+                              let badgeText = s.status;
+                              let badgeColor = s.status === 'Firmado' ? '#4ade80' : '#38bdf8';
+
+                              if (isMultiple && s.status !== 'Firmado') {
+                                if (workflowType === 'secuencial') {
+                                  badgeText = idx === 0
+                                    ? 'Turno 1 • Firmando ahora'
+                                    : `🔒 Turno ${idx + 1} • En espera (Bloqueado)`;
+                                  badgeColor = idx === 0 ? '#38bdf8' : '#fbbf24';
+                                } else {
+                                  badgeText = idx === 0
+                                    ? 'Simultáneo • Firmando ahora'
+                                    : '⚡ Simultáneo • Habilitado';
+                                  badgeColor = idx === 0 ? '#38bdf8' : '#34d399';
+                                }
+                              }
+
+                              return (
+                                <div
+                                  key={s.id}
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '0.5rem',
+                                    fontSize: '0.78rem',
+                                    backgroundColor: '#0f172a',
+                                    padding: '0.45rem 0.65rem',
+                                    borderRadius: '4px',
+                                    borderLeft: `3px solid ${badgeColor}`
+                                  }}
+                                >
+                                  <span>
+                                    👤 <strong>{s.nombre}</strong>{' '}
+                                    <span style={{ color: '#94a3b8' }}>({roleLabel})</span>
+                                    {s.email && (
+                                      <span style={{ display: 'block', fontSize: '0.7rem', color: '#64748b', marginTop: '0.1rem' }}>
+                                        ✉️ {s.email} • R.U.T. {s.rut}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span style={{ color: badgeColor, fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                                    {badgeText}
+                                  </span>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
@@ -2013,8 +2295,86 @@ function App() {
               <p style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: 0 }}>
                 En las cédulas de identidad chilenas actuales, el <strong>Número de Documento o Serie</strong> consta de 9 caracteres (ej: A123456789) y se encuentra ubicado en el frente de la tarjeta.
               </p>
-              <div style={styles.idCardMock}>
-                <div style={styles.idHighlightBox}>NUMERO DOCUMENTO: A123456789 👈</div>
+              {/* Esquema visual de Cédula de Identidad */}
+              <div style={{
+                backgroundColor: '#020617',
+                border: '1px solid #334155',
+                borderRadius: '10px',
+                padding: '12px',
+                marginTop: '10px'
+              }}>
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  borderBottom: '1px solid #1e293b',
+                  paddingBottom: '6px',
+                  marginBottom: '10px'
+                }}>
+                  <span style={{ fontSize: '0.65rem', fontWeight: 'bold', letterSpacing: '0.08em', color: '#38bdf8' }}>
+                    REPÚBLICA DE CHILE • CÉDULA DE IDENTIDAD
+                  </span>
+                  <span style={{ fontSize: '0.65rem', padding: '2px 6px', borderRadius: '4px', backgroundColor: 'rgba(56, 189, 248, 0.15)', color: '#7dd3fc' }}>
+                    Anverso
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  {/* Recuadro simulado de fotografía */}
+                  <div style={{
+                    width: '54px',
+                    height: '68px',
+                    borderRadius: '6px',
+                    backgroundColor: '#1e293b',
+                    border: '1px solid #334155',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="#64748b">
+                      <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
+                    </svg>
+                    <span style={{ fontSize: '0.55rem', color: '#64748b', marginTop: '2px' }}>FOTO</span>
+                  </div>
+
+                  {/* Datos simulados y campo destacado */}
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ height: '7px', width: '55%', backgroundColor: '#1e293b', borderRadius: '4px' }} />
+                    <div style={{ height: '7px', width: '80%', backgroundColor: '#1e293b', borderRadius: '4px' }} />
+
+                    <div style={{
+                      marginTop: '4px',
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                      border: '1px solid #38bdf8',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between'
+                    }}>
+                      <div>
+                        <span style={{ display: 'block', fontSize: '0.6rem', color: '#7dd3fc', fontWeight: '600', textTransform: 'uppercase' }}>
+                          N° Documento / Serie
+                        </span>
+                        <span style={{ fontFamily: 'monospace', fontSize: '0.9rem', fontWeight: 'bold', color: '#ffffff', letterSpacing: '0.05em' }}>
+                          A123456789
+                        </span>
+                      </div>
+                      <span style={{
+                        fontSize: '0.65rem',
+                        fontWeight: 'bold',
+                        padding: '2px 7px',
+                        borderRadius: '4px',
+                        backgroundColor: '#38bdf8',
+                        color: '#0f172a'
+                      }}>
+                        Aquí
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             <button onClick={() => setShowIdHelpModal(false)} className="btn-primary" style={{ width: '100%', padding: '0.6rem', borderRadius: '6px', marginTop: '1rem' }}>
