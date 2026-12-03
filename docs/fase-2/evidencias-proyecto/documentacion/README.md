@@ -1,4 +1,4 @@
-﻿# Documentación Técnica — BioTrust
+﻿# Documentación Técnica - BioTrust
 
 Repositorio de evidencias técnicas correspondientes a la Fase 2 del proyecto **BioTrust**:
 
