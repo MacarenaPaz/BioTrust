@@ -32,7 +32,7 @@
 |                       PERSISTENCIA (Base de Datos)                    |
 |                         Motor SQL (init.sql)                          |
 |                                                                       |
-|  - Tablas: documentos, firmantes, folios_auditoria, logs_webhooks     |
+|  - Tablas: usuarios, contratos, co_firmantes, auditoria_eventos       |
 +-----------------------------------------------------------------------+
 
 ```
