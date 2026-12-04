@@ -1771,7 +1771,7 @@ function App() {
                               color: workflowType === 'secuencial' ? '#fbbf24' : '#38bdf8',
                               fontWeight: 'bold'
                             }}>
-                              {workflowType === 'secuencial' ? '⛓️ SECUENCIAL (Por Turnos)' : '⚡ PARALELO (Simultáneo)'}
+                              {workflowType === 'secuencial' ? 'SECUENCIAL (Por Turnos)' : 'PARALELO (Simultáneo)'}
                             </span>
                           </p>
                           <p><strong>Autenticación 2FA:</strong> <span style={{ color: '#4ade80', fontWeight: 'bold' }}>✓ Email Verificado</span></p>
